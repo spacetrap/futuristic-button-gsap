@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Futuristic Glow Button — GSAP</title>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+<style>
+  :root{
+    --bg:#0b0f19;
+    --txt:#e6f0ff;
+    --neon:#6cf0ff;
+    --neon-2:#7a5cff;
+    --shine:#ffffff;
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    background: radial-gradient(1200px 600px at 70% 10%, #112 0%, #0b0f19 40%, #05070d 100%);
+    color:var(--txt);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+  }
+  .wrap{min-height:100%;display:grid;place-items:center;padding:40px 16px;}
+  .stack{display:flex;flex-direction:column;align-items:center;gap:28px;}
+  h1{margin:0;opacity:.9;letter-spacing:.4px}
+
+  .plate{
+    padding:50px;
+    border-radius:22px;
+    background:
+      radial-gradient(600px 240px at 50% -40%, #1a2250 0%, transparent 60%),
+      linear-gradient(180deg, #0a0f1f, #0a0d18);
+    box-shadow: inset 0 0 30px rgba(90, 140, 255, .08), 0 40px 80px rgba(0,0,0,.5);
+  }
+
+  .fx-btn{
+    --pad-x:28px; --pad-y:14px; --radius:14px;
+    position:relative;
+    padding:var(--pad-y) var(--pad-x);
+    border-radius:var(--radius);
+    background: linear-gradient(180deg, #0f1630 0%, #0b1226 100%);
+    color:var(--txt);
+    text-transform: uppercase; letter-spacing:.14em; font-weight:700; font-size:14px;
+    border:none; cursor:pointer; isolation:isolate; user-select:none; outline:none;
+    transform: translateZ(0);
+  }
+  .fx-btn span{position:relative;z-index:2}
+  .fx-btn .glow{
+    position:absolute; inset:-32px; z-index:0; pointer-events:none; opacity:.25;
+    background: radial-gradient(220px 100px at var(--mx,50%) var(--my,50%),
+      color-mix(in oklab, var(--neon) 60%, transparent), transparent 60%);
+    filter: saturate(1.2);
+  }
+  .fx-btn .border{
+    position:absolute; inset:0; z-index:1; pointer-events:none; border-radius:calc(var(--radius)+2px);
+  }
+  .fx-btn .border::before{
+    content:""; position:absolute; inset:0; padding:2px; border-radius:inherit;
+    background: conic-gradient(from 0deg, var(--neon), var(--neon-2), var(--neon));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    filter: blur(.8px) drop-shadow(0 0 8px var(--neon));
+  }
+  .fx-btn .flow{
+    position:absolute; inset:2px; border-radius:calc(var(--radius)-2px);
+    overflow:hidden; pointer-events:none; mix-blend-mode:screen; z-index:1;
+  }
+  .fx-btn .flow::before{
+    content:""; position:absolute; inset:-40%;
+    background:
+      repeating-linear-gradient(100deg, color-mix(in oklab, var(--neon) 30%, transparent) 0 14px, transparent 14px 28px),
+      radial-gradient(120px 60px at 0% 50%, color-mix(in oklab, var(--neon-2) 35%, transparent), transparent 60%);
+    filter: blur(12px);
+    opacity:.65;
+    transform: translateX(-60%) skewX(-8deg);
+  }
+  .ripple{
+    position:absolute; border-radius:50%;
+    width:6px;height:6px; transform: translate(-50%,-50%);
+    background: radial-gradient(circle, var(--shine), color-mix(in oklab, var(--neon) 30%, transparent) 60%, transparent 70%);
+    pointer-events:none; mix-blend-mode:screen; z-index:3;
+  }
+
+  .fx-btn:focus-visible{ box-shadow: 0 0 0 3px color-mix(in oklab, var(--neon) 40%, transparent); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stack">
+      <h1>Futuristic Button — GSAP</h1>
+      <div class="plate">
+        <button class="fx-btn" aria-label="Запустить">
+          <span>Launch</span>
+          <i class="glow" aria-hidden="true"></i>
+          <i class="border" aria-hidden="true"></i>
+          <i class="flow" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GSAP CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-mn0qF7K0yX6w9k2nG0p3T8HCUvT3n+YJb8r3y2W1Hg0f7bTQ96Bf1i0Hq0JH3QzGQkqQq4m0G2s3XV2r8wU1GQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+<script>
+  const btn   = document.querySelector('.fx-btn');
+  const glow  = btn.querySelector('.glow');
+  const flow  = btn.querySelector('.flow');
+  const text  = btn.querySelector('span');
+
+  // 1) Hover-timeline: лёгкий подъём, усиление свечения, ускорение потока
+  const tl = gsap.timeline({ paused:true, defaults:{ duration:0.35, ease:"power2.out" }});
+  tl.to(btn,  { y:-2 }, 0)
+    .to(text, { textShadow:"0 0 10px rgba(108,240,255,0.7), 0 0 22px rgba(122,92,255,0.5)" }, 0)
+    .to(glow, { opacity:0.4 }, 0)
+    .to(flow, { "--speed": 1 }, 0); // кастомная «переменная» через gsap.set ниже
+
+  btn.addEventListener('pointerenter', () => tl.play());
+  btn.addEventListener('pointerleave', () => tl.reverse());
+
+  // 2) Свечение следует за курсором
+  btn.addEventListener('pointermove', (e) => {
+    const r = btn.getBoundingClientRect();
+    btn.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    btn.style.setProperty('--my', (e.clientY - r.top)  + 'px');
+  });
+
+  // 3) Поток — бесконечная анимация под контролем tl
+  //    трюк: двигаем translateX через gsap.ticker, масштабируя скорость
+  const state = { x:-60, speed:0.6 }; // speed будет меняться tl-кой
+  gsap.set(flow, { "--speed": state.speed });
+  gsap.ticker.add(() => {
+    state.x += state.speed; // скорость «по умолчанию»
+    if (state.x > 100) state.x = -60;
+    flow.style.setProperty('transform', `translateZ(0)`);
+    flow.style.setProperty('--dummy', 0); // форс рефлоу (некоторые браузеры)
+    flow.firstElementChild?.style?.setProperty('transform', `translateX(${state.x}%) skewX(-8deg)`);
+  });
+
+  // Когда включаем hover-timeline — увеличиваем скорость
+  tl.eventCallback("onUpdate", () => {
+    const p = tl.progress();
+    state.speed = gsap.utils.mapRange(0,1,0.6,1.6)(p);
+  });
+  tl.eventCallback("onReverseComplete", () => { state.speed = 0.6; });
+
+  // 4) Ripple на клик — через GSAP
+  btn.addEventListener('click', (e) => {
+    const r = btn.getBoundingClientRect();
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    ripple.style.left = (e.clientX - r.left) + 'px';
+    ripple.style.top  = (e.clientY - r.top)  + 'px';
+    btn.appendChild(ripple);
+
+    gsap.fromTo(ripple,
+      { opacity:0.95, width:6, height:6 },
+      { opacity:0, width:260, height:260, duration:0.7, ease:"power2.out",
+        onComplete: () => ripple.remove()
+      }
+    );
+  });
+
+  // 5) Небольшой входной «пинг»
+  gsap.fromTo(btn, { y:0 }, { y:-2, duration:0.3, ease:"power2.out", yoyo:true, repeat:1, repeatDelay:0.05 });
+
+  // Внутренний элемент .flow::before — доступ к нему:
+  // создаём дочерний div, чтобы управлять transform через JS/GSAP (см. ticker)
+  if (!flow.firstElementChild) {
+    const inner = document.createElement('i');
+    inner.style.cssText = `
+      position:absolute; inset:-40%;
+      background:
+        repeating-linear-gradient(100deg, color-mix(in oklab, var(--neon) 30%, transparent) 0 14px, transparent 14px 28px),
+        radial-gradient(120px 60px at 0% 50%, color-mix(in oklab, var(--neon-2) 35%, transparent), transparent 60%);
+      filter: blur(12px); opacity:.65; transform: translateX(-60%) skewX(-8deg);
+    `;
+    flow.appendChild(inner);
+  }
+</script>
+</body>
+</html>
